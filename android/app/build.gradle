@@ -6,7 +6,7 @@ android {
 
     defaultConfig {
         applicationId 'com.aurix.ai'
-        minSdk 23
+        minSdk 24
         targetSdk 35
         versionCode 1
         versionName '1.0.0'
@@ -15,4 +15,5 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.15.0'
+    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
 }
