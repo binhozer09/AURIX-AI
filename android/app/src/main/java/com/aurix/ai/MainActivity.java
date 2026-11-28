@@ -172,12 +172,21 @@ public class MainActivity extends Activity {
             adView.loadAd(request, new AdLoadCallback<BannerAd>() {
                 @Override public void onAdLoaded(BannerAd bannerAd) {
                     Log.d(TAG, "Banner carregado: " + unitId);
-                    bannerContainer.requestLayout();
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed() && bannerContainer != null) {
+                            bannerContainer.requestLayout();
+                        }
+                    });
                 }
 
                 @Override public void onAdFailedToLoad(LoadAdError error) {
                     Log.w(TAG, "Falha ao carregar banner " + unitId + ": " + error);
-                    adView.setVisibility(android.view.View.GONE);
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            adView.setVisibility(android.view.View.GONE);
+                            if (bannerContainer != null) bannerContainer.requestLayout();
+                        }
+                    });
                 }
             });
         }
