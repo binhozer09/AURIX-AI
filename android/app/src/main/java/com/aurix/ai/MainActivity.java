@@ -4,13 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.DisplayMetrics;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.ViewGroup;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -19,8 +16,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import java.util.ArrayList;
+import java.util.List;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -41,8 +40,7 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://aurix-msaz9oaz9-binhozer09-2720.vercel.app/";
     private static final String ADMOB_APP_ID = "ca-app-pub-8405817513918262~5280213305";
 
-    // Dez blocos cadastrados pelo proprietário. Um único banner fica visível
-    // por sessão; o próximo bloco é selecionado na próxima abertura do app.
+    // Dez unidades de anúncio carregadas simultaneamente na tela principal.
     private static final String[] BANNER_UNIT_IDS = {
         "ca-app-pub-8405817513918262/8780153817",
         "ca-app-pub-8405817513918262/4132276451",
@@ -57,8 +55,8 @@ public class MainActivity extends Activity {
     };
 
     private WebView webView;
-    private AdView bannerAdView;
-    private FrameLayout bannerContainer;
+    private final List<AdView> bannerAdViews = new ArrayList<>();
+    private LinearLayout bannerContainer;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
 
@@ -74,12 +72,16 @@ public class MainActivity extends Activity {
         root.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Um banner ancorado no rodapé mantém o chat visível e evita empilhar
-        // anúncios ou colocá-los sobre os controles da conversa.
-        bannerContainer = new FrameLayout(this);
+        // Os dez espaços ficam na tela principal, em uma coluna rolável.
+        ScrollView adsScroll = new ScrollView(this);
+        adsScroll.setFillViewport(false);
+        bannerContainer = new LinearLayout(this);
+        bannerContainer.setOrientation(LinearLayout.VERTICAL);
         bannerContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        root.addView(bannerContainer, new LinearLayout.LayoutParams(
+        adsScroll.addView(bannerContainer, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(adsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -146,43 +148,39 @@ public class MainActivity extends Activity {
         new Thread(() -> MobileAds.initialize(
                 this,
                 new InitializationConfig.Builder(ADMOB_APP_ID).build(),
-                initializationStatus -> runOnUiThread(this::loadNextBanner)
+                initializationStatus -> runOnUiThread(this::loadAllBanners)
         )).start();
     }
 
-    private void loadNextBanner() {
-        if (isFinishing() || isDestroyed() || BANNER_UNIT_IDS.length == 0) return;
+    private void loadAllBanners() {
+        if (isFinishing() || isDestroyed()) return;
 
-        SharedPreferences preferences = getSharedPreferences("aurix_admob", MODE_PRIVATE);
-        int index = preferences.getInt("next_banner_index", 0);
-        if (index < 0 || index >= BANNER_UNIT_IDS.length) index = 0;
-        String unitId = BANNER_UNIT_IDS[index];
-        preferences.edit().putInt("next_banner_index", (index + 1) % BANNER_UNIT_IDS.length).apply();
-
-        bannerAdView = new AdView(this);
-        bannerContainer.addView(bannerAdView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
-
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int widthDp = Math.max(1, (int) (metrics.widthPixels / metrics.density));
+        int widthDp = Math.max(1, (int) (getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density));
         AdSize adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(this, widthDp);
-        BannerAdRequest request = new BannerAdRequest.Builder(unitId, adSize).build();
 
-        bannerAdView.loadAd(request, new AdLoadCallback<BannerAd>() {
-            @Override public void onAdLoaded(BannerAd bannerAd) {
-                Log.d(TAG, "Banner carregado: " + unitId);
-                bannerContainer.requestLayout();
-            }
+        for (String unitId : BANNER_UNIT_IDS) {
+            final AdView adView = new AdView(this);
+            bannerAdViews.add(adView);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.bottomMargin = (int) (4 * getResources().getDisplayMetrics().density);
+            bannerContainer.addView(adView, params);
 
-            @Override public void onAdFailedToLoad(LoadAdError error) {
-                Log.w(TAG, "Falha ao carregar banner " + unitId + ": " + error);
-                bannerContainer.removeView(bannerAdView);
-                bannerAdView.destroy();
-                bannerAdView = null;
-            }
-        });
+            BannerAdRequest request = new BannerAdRequest.Builder(unitId, adSize).build();
+            adView.loadAd(request, new AdLoadCallback<BannerAd>() {
+                @Override public void onAdLoaded(BannerAd bannerAd) {
+                    Log.d(TAG, "Banner carregado: " + unitId);
+                    bannerContainer.requestLayout();
+                }
+
+                @Override public void onAdFailedToLoad(LoadAdError error) {
+                    Log.w(TAG, "Falha ao carregar banner " + unitId + ": " + error);
+                    adView.setVisibility(android.view.View.GONE);
+                }
+            });
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -216,13 +214,13 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (bannerAdView != null) {
-            if (bannerAdView.getParent() instanceof ViewGroup) {
-                ((ViewGroup) bannerAdView.getParent()).removeView(bannerAdView);
+        for (AdView adView : bannerAdViews) {
+            if (adView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) adView.getParent()).removeView(adView);
             }
-            bannerAdView.destroy();
-            bannerAdView = null;
+            adView.destroy();
         }
+        bannerAdViews.clear();
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
