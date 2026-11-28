@@ -144,12 +144,12 @@ public class MainActivity extends Activity {
     }
 
     private void initializeAds() {
-        // A inicialização do SDK é executada fora da thread principal.
-        new Thread(() -> MobileAds.initialize(
+        // Inicializa o SDK na thread principal do Android.
+        MobileAds.initialize(
                 this,
                 new InitializationConfig.Builder(ADMOB_APP_ID).build(),
-                initializationStatus -> runOnUiThread(this::loadAllBanners)
-        )).start();
+                initializationStatus -> loadAllBanners()
+        );
     }
 
     private void loadAllBanners() {
