@@ -48,7 +48,7 @@ private fun AuraxCreatorApp() {
                 SectionTitle("2. ROTEIRO DO ANÚNCIO")
                 InputField(script, { script = it }, "Escreva seu roteiro ou descreva o anúncio...", 5)
                 OutlinedButton(onClick = {
-                    script = "Conheça $product! ${'$'}{details.ifBlank { "Uma ótima opção para você." }} Aproveite por $price. Peça já o seu!"
+                    script = "Conheça $product! ${details.ifBlank { "Uma ótima opção para você." }} Aproveite por $price. Peça já o seu!"
                     notice = "Roteiro inicial criado. Edite o texto antes de produzir."
                 }, modifier = Modifier.fillMaxWidth()) { Text("CRIAR ROTEIRO INICIAL") }
                 SectionTitle("3. APRESENTADOR")
