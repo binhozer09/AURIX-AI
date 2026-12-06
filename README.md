@@ -1,38 +1,27 @@
 # AURIX IA
 
-Aplicativo web instalável (PWA) da AURIX IA, em português do Brasil.
+Projeto reconstruído do zero: aplicativo Android para criação de vídeos publicitários com apresentadores virtuais realistas.
 
-## Recursos
+## Objetivo
 
-- Interface roxa responsiva, com a personagem AURIX em ilustração vetorial animada.
-- Conversa com o modelo Gemini pela API protegida no servidor.
-- Respostas faladas em português pelo sintetizador de voz do navegador.
-- Ditado por voz quando o navegador oferece suporte.
-- Anexos de imagens, vídeos, PDFs e arquivos TXT.
-- Histórico local no navegador.
-- Menu compacto com ações adicionais.
-- PWA instalável e cache dos arquivos principais.
+O usuário poderá enviar a foto de um produto, informar preço e características, escrever instruções ou fornecer um roteiro pronto, escolher um apresentador e gerar um vídeo com voz em português brasileiro e sincronização labial.
 
-## Modelo de IA
+## Princípios técnicos
 
-Integração com Gemini 3.8 Flash (gemini-3.8-flash) pela Gemini Developer API. A disponibilidade, os limites, os preços e a política de dados dependem do Google e podem mudar. Consulte a [lista oficial de modelos](https://ai.google.dev/gemini-api/docs/models) e os [preços](https://ai.google.dev/gemini-api/docs/pricing).
+- Aplicativo Android independente.
+- Modelos de IA executados em infraestrutura própria, sem APIs comerciais de geração de vídeo.
+- Modelos de código aberto somente após verificação das licenças dos pesos, dependências e uso comercial.
+- Backend próprio para filas de geração, armazenamento e acompanhamento dos trabalhos.
+- Não incluir chaves, senhas ou credenciais no repositório.
 
-## Configuração
+## Etapas
 
-1. Crie uma chave em [Google AI Studio](https://aistudio.google.com/api-keys).
-2. No painel Vercel do projeto, adicione GEMINI_API_KEY como variável Sensitive/Encrypted nos ambientes necessários.
-3. Faça um novo deploy.
+1. Aplicativo Android: fluxo de criação, envio de produto, roteiro, personagem e histórico.
+2. Backend: autenticação, upload, fila de processamento e status.
+3. Inferência local: integração hospedada por nós com modelos de vídeo, voz e sincronização labial.
+4. Renderização: composição, legendas, áudio e exportação MP4.
+5. Testes de qualidade, segurança, custos e licenças.
 
-Nunca coloque a chave no código do navegador, no GitHub ou em mensagens. Verifique os limites e os termos do provedor antes de disponibilizar o app ao público.
+## Estado
 
-## Publicação
-
-O projeto usa funções serverless em /api e deve ser publicado na Vercel. Abrir o HTML diretamente como arquivo não executa o backend.
-
-## Limitações conhecidas
-
-- A personagem atual é uma ilustração vetorial animada, não um avatar 3D renderizado em tempo real.
-- A fala usa a voz disponível no navegador; não é ainda uma voz neural própria da AURIX.
-- A animação durante a fala é visual e ainda não faz sincronização labial fonema a fonema.
-- O histórico fica neste navegador/aparelho; ainda não há login nem sincronização entre dispositivos.
-- O controle de requisições atual é simples e em memória. Antes de abrir ao público, adicionar autenticação, quotas compartilhadas, proteção contra abuso e monitoramento.
+Repositório reiniciado para o novo projeto. A implementação começa após esta base.
