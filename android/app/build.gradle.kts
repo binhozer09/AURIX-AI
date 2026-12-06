@@ -13,7 +13,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "API_BASE_URL", "\" ${project.findProperty("AURAX_API_BASE_URL") ?: ""}\"")
+        buildConfigField("String", "API_BASE_URL", "\"${project.findProperty("AURAX_API_BASE_URL") ?: ""}\"")
     }
     buildFeatures {
         compose = true
